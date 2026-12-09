@@ -405,6 +405,20 @@ describe('resumeOwedParts — finishing a split brief on later ticks', () => {
     expect(sendEmail.mock.calls.filter(([m]) => m.html === '<p>2</p>')).toHaveLength(1) // Part 2 sent once, not re-sent
   })
 
+  it('gives up a DURABLE (GitHub journal) remainder too, so an interrupted send can never wedge the pipeline', async () => {
+    // The GitHub cron marks the pending delivery `durable`. That must NOT mean "retry
+    // forever": a split edition that stalls once would otherwise fail every tick and
+    // block all later editions (regression — the weekly send jammed in production). It
+    // still gives up after MAX_RESUME_TICKS, exactly like the non-durable path, clearing
+    // the record so the weekly send recovers on its own.
+    const pending = memPendingStore({ parts, owed: [{ email: 'a@muns.io', next: 1, threadMessageId: '<root@muns.io>' }], tries: 0, durable: true })
+    const sendEmail = vi.fn(async () => ({ ok: false, message: 'provider timeout' }))
+    for (let t = 0; t < MAX_RESUME_TICKS - 1; t++) await resumeOwedParts({ pendingStore: pending.store, sendEmail, retryDelayMs: 0 })
+    expect(pending.value()).toMatchObject({ tries: MAX_RESUME_TICKS - 1, durable: true }) // still retained, still durable, not yet given up
+    await resumeOwedParts({ pendingStore: pending.store, sendEmail, retryDelayMs: 0 })
+    expect(pending.value()).toBeNull() // given up — the durable journal no longer wedges forever
+  })
+
   it('never sends an old queued remainder without its root Message-ID', async () => {
     const pending = memPendingStore({ parts, owed: [{ email: 'a@muns.io', next: 1 }], tries: 0 })
     const sendEmail = vi.fn()

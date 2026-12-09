@@ -275,7 +275,10 @@ export interface PendingDelivery {
   owed: OwedParts[]
   /** Ticks already spent resuming; given up after MAX_RESUME_TICKS. */
   tries: number
-  /** GitHub delivery journal: never expire/drop a reader's remaining parts. */
+  /** Marks the GitHub delivery journal (committed atomically with the schedule marker,
+   *  so a runner restart never loses a reader's parts mid-tick). Retained for back-compat
+   *  of stored records; it no longer extends retention past MAX_RESUME_TICKS — doing so
+   *  wedged the weekly send permanently when a split edition stalled. */
   durable?: boolean
 }
 export interface PendingDeliveryStore {
@@ -339,7 +342,15 @@ export async function resumeOwedParts(
     if (!res.ok) still.push({ email: o.email, next: o.next + res.sent, threadMessageId: res.threadMessageId ?? o.threadMessageId })
   })
   const tries = p.tries + 1
-  await deps.pendingStore.put(still.length && (p.durable || tries < MAX_RESUME_TICKS) ? { ...p, owed: still, tries } : null)
+  // Give up a still-failing remainder after MAX_RESUME_TICKS (~3h) on EVERY backend —
+  // the durable GitHub journal included. Retaining a durable record forever (the old
+  // `p.durable ||` that used to be here) turned one interrupted split-send into a
+  // permanent wedge: the owed parts never cleared, so every tick re-reported
+  // `delivery_needs_attention`, failed the run, and blocked all later editions (a new
+  // edition can't begin while one is owed). Dropping the stale remainder costs at most
+  // the tail of that single edition — the same tradeoff the KV backend already makes via
+  // its one-day TTL — and lets the weekly send recover on its own.
+  await deps.pendingStore.put(still.length && tries < MAX_RESUME_TICKS ? { ...p, owed: still, tries } : null)
   return { delivered: p.owed.length - still.length, owed: still.length }
 }
 
