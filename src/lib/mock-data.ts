@@ -161,6 +161,21 @@ export const PODCASTS: Podcast[] = [
     feedUrl: 'https://sources.news/feed',
     tracked: true,
   },
+  {
+    id: 'diaryofaceo',
+    title: 'The Diary Of A CEO with Steven Bartlett',
+    author: 'Steven Bartlett',
+    category: 'Business · Interviews',
+    description: `Steven Bartlett's long-form conversations with entrepreneurs, scientists, and world-class performers on business, health, and the stories behind how they got there.`,
+    cadence: '2–3 / week',
+    episodeCount: 925,
+    source: 'podcast',
+    color: '#8a1538',
+    monogram: 'DC',
+    artworkUrl: 'https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/69/af/0d/69af0ddd-1e0f-7ae3-c84b-88f18e31ad0c/mza_14445920128472365296.png/600x600bb.jpg',
+    feedUrl: 'https://rss2.flightcast.com/xmsftuzjjykcmqwolaqn6mdn',
+    tracked: true,
+  },
   // ── Discover suggestions (not yet tracked) ──────────────────────────────────
   {
     id: 'access',

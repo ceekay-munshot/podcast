@@ -40,6 +40,9 @@ const SOURCES: Source[] = [
   // Substack: one feed carries both the written dispatches and the occasional
   // audio drop. Written items enclose a hero IMAGE, not audio — see audioEnclosure().
   { id: 'sources', feedUrl: 'https://sources.news/feed' },
+  // The Diary Of A CEO — Steven Bartlett. Public audio RSS (Flightcast), resolved
+  // + verified via the iTunes Search API; episodes carry downloadable audio.
+  { id: 'diaryofaceo', feedUrl: 'https://rss2.flightcast.com/xmsftuzjjykcmqwolaqn6mdn' },
   { id: 'access', feedUrl: null }, // no resolvable public feed
   { id: 'bg2', feedUrl: 'https://anchor.fm/s/f06c2370/podcast/rss' },
   { id: 'lennys', feedUrl: 'https://api.substack.com/feed/podcast/10845.rss' },
