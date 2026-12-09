@@ -3,7 +3,7 @@ import { GitHubState } from './state'
 import { GitHub, STATE_BRANCH, base64, open, opaqueName, seal } from './protocol'
 import { durableSender } from './delivery'
 import { sendInOrder, type RawEmail } from '../../src/lib/email'
-import { resumeOwedParts, type PendingDelivery } from '../weeklyDigest'
+import { MAX_RESUME_TICKS, resumeOwedParts, type PendingDelivery } from '../weeklyDigest'
 
 const key = base64(new Uint8Array(32).fill(17)), readKey = base64(new Uint8Array(32).fill(29))
 function repository() {
@@ -78,15 +78,20 @@ describe('durable multipart sending', () => {
     expect(result.ok).toBe(false); expect(result.message).toContain('reconciliation')
     expect(transport).toHaveBeenCalledTimes(1)
   })
-  it('safely retries explicit refusals and retains all remaining parts beyond the old six-tick cutoff', async () => {
-    let pending: PendingDelivery | null = { durable: true, parts: [{ subject: 'Week', html: 'part 1' }, { subject: 'Week', html: 'part 2' }, { subject: 'Week', html: 'part 3' }], attachments: [{ filename: 'full.pdf', contentType: 'application/pdf', content: 'AA==' }], owed: [{ email: 'reader@example.com', next: 1, threadMessageId: '<original@muns.io>' }], tries: 7 }
+  it('safely retries explicit refusals (threading + attachments intact), then gives up a durable remainder at the six-tick cutoff', async () => {
+    let pending: PendingDelivery | null = { durable: true, parts: [{ subject: 'Week', html: 'part 1' }, { subject: 'Week', html: 'part 2' }, { subject: 'Week', html: 'part 3' }], attachments: [{ filename: 'full.pdf', contentType: 'application/pdf', content: 'AA==' }], owed: [{ email: 'reader@example.com', next: 1, threadMessageId: '<original@muns.io>' }], tries: 0 }
     const pendingStore = { get: async () => pending, put: async (value: PendingDelivery | null) => { pending = value } }
     const send = vi.fn().mockResolvedValue({ ok: false, message: 'busy', retryable: true })
+    // A retryable refusal is kept for the next tick — the resend threads under the original
+    // root and re-attaches the full PDF, so a reader is never left mid-brief by a busy provider.
     await resumeOwedParts({ pendingStore, sendEmail: send, retryDelayMs: 0 })
-    expect(pending).toMatchObject({ tries: 8, owed: [{ next: 1, threadMessageId: '<original@muns.io>' }] })
-    send.mockResolvedValue({ ok: true, message: 'sent', messageId: '<reply@muns.io>' })
-    await resumeOwedParts({ pendingStore, sendEmail: send, retryDelayMs: 0 })
-    expect(pending).toBeNull()
+    expect(pending).toMatchObject({ tries: 1, owed: [{ next: 1, threadMessageId: '<original@muns.io>' }] })
     for (const [message] of send.mock.calls) { expect(message.inReplyTo).toBe('<original@muns.io>'); expect(message.attachments?.[0].filename).toBe('full.pdf') }
+    // But it is NOT retried forever. Once it keeps failing to the cutoff, even the durable
+    // GitHub journal gives the remainder up and clears it. Retaining it past the cutoff (the
+    // old behavior) wedged the weekly pipeline: a permanently-stuck send failed every run and
+    // blocked all later editions until a human intervened.
+    while (pending && pending.tries < MAX_RESUME_TICKS) await resumeOwedParts({ pendingStore, sendEmail: send, retryDelayMs: 0 })
+    expect(pending).toBeNull()
   })
 })
