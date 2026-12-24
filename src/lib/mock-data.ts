@@ -176,6 +176,21 @@ export const PODCASTS: Podcast[] = [
     feedUrl: 'https://rss2.flightcast.com/xmsftuzjjykcmqwolaqn6mdn',
     tracked: true,
   },
+  {
+    id: 'renmac',
+    title: 'RenMac Off-Script',
+    author: 'Jeff deGraaf, Neil Dutta & Stephen Pavlick',
+    category: 'Markets · Macro',
+    description: `Renaissance Macro's weekly market call — Jeff deGraaf on technicals, Neil Dutta on the economy, and Stephen Pavlick on Washington policy.`,
+    cadence: 'Weekly',
+    episodeCount: 326,
+    source: 'podcast',
+    color: '#1f4e79',
+    monogram: 'RM',
+    artworkUrl: 'https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/cc/52/b8/cc52b82d-9d95-3047-fea3-49ec2f3975bd/mza_4944045108760842041.jpg/600x600bb.jpg',
+    feedUrl: 'https://anchor.fm/s/10928cc60/podcast/rss',
+    tracked: true,
+  },
   // ── Discover suggestions (not yet tracked) ──────────────────────────────────
   {
     id: 'access',

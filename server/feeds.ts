@@ -43,6 +43,10 @@ const SOURCES: Source[] = [
   // The Diary Of A CEO — Steven Bartlett. Public audio RSS (Flightcast), resolved
   // + verified via the iTunes Search API; episodes carry downloadable audio.
   { id: 'diaryofaceo', feedUrl: 'https://rss2.flightcast.com/xmsftuzjjykcmqwolaqn6mdn' },
+  // RenMac Off-Script — Renaissance Macro's weekly market call. The publisher's own
+  // page (media.renmac.com) blocks automated fetches; this is the same show's public
+  // audio RSS, resolved + verified via the iTunes Search API.
+  { id: 'renmac', feedUrl: 'https://anchor.fm/s/10928cc60/podcast/rss' },
   { id: 'access', feedUrl: null }, // no resolvable public feed
   { id: 'bg2', feedUrl: 'https://anchor.fm/s/f06c2370/podcast/rss' },
   { id: 'lennys', feedUrl: 'https://api.substack.com/feed/podcast/10845.rss' },
